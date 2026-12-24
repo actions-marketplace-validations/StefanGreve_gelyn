@@ -152,7 +152,7 @@ internal sealed class ContentPipeline
     // small file costs more in overlapped I/O and continuations than it frees up.
     private ContentPage RenderPage(ContentItem item, Dictionary<string, ContentItem> files, PageBodies bodies, bool keepMarkdown)
     {
-        string markdown = this._fileSystem.File.ReadText(item.SourcePath);
+        string markdown = this._fileSystem.File.ReadText(item.SourcePath, out int? invalidLine);
         RenderedMarkdown document;
 
         try
@@ -173,7 +173,8 @@ internal sealed class ContentPipeline
         return item.ToContentPage(document) with
         {
             Stylesheets = stylesheets,
-            Scripts = scripts
+            Scripts = scripts,
+            InvalidUtf8Line = invalidLine,
         };
     }
 
@@ -212,7 +213,7 @@ internal sealed class ContentPipeline
 
         // Every name this directory publishes, keyed without regard to case, so that a pair a file system ignoring
         // case would merge into one path is caught on every platform.
-        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, string> names = [with(StringComparer.OrdinalIgnoreCase)];
 
         foreach (SourceFile file in files)
         {
